@@ -184,6 +184,34 @@ input[type="text"] { width:100%; padding:.6rem .85rem; direction:ltr; }
   border-top:1px solid rgba(184,151,90,.25); padding-top:.75rem;
 }
 
+/* ── Hebrew Date Bar ── */
+.heb-date-bar {
+  display:flex; align-items:center; justify-content:center; gap:.8rem; flex-wrap:wrap;
+  background:linear-gradient(135deg,#2d2926,#1a1612); color:#f7f5f0;
+  padding:.55rem 1rem; font-size:.88rem; text-align:center;
+}
+.heb-date-bar .heb-date { font-family:'Frank Ruhl Libre',serif; font-weight:500; color:var(--gold-light); }
+.heb-date-bar .greg-date { font-size:.8rem; color:rgba(247,245,240,.55); }
+
+/* ── Holiday / Fast Banner ── */
+.holiday-banner {
+  display:none; text-align:center; padding:.7rem 1.2rem;
+  font-family:'Frank Ruhl Libre',serif; font-size:1rem; font-weight:500;
+  border-radius:var(--radius-sm); margin-bottom:1rem;
+}
+.holiday-banner.visible { display:block; animation:fadeIn .3s ease; }
+.holiday-banner.holiday { background:linear-gradient(135deg,#fdf3dc,#fce9b8); border:1.5px solid var(--gold); color:#7a5a1e; }
+.holiday-banner.fast    { background:linear-gradient(135deg,#f5e8e8,#f0d8d8); border:1.5px solid #d4a0a0;      color:#7a2020; }
+.holiday-banner.roshchodesh { background:linear-gradient(135deg,#e8f0fa,#dbe6f5); border:1.5px solid var(--blue-light); color:var(--blue); }
+
+/* ── Rosh Chodesh Prayer Card ── */
+.roshchodesh-prayer-card {
+  margin-top:.8rem; border-radius:var(--radius);
+  background:linear-gradient(135deg,#eaf1fa 0%,#dce6f5 100%);
+  border:1.5px solid var(--blue-light); padding:1.1rem 1.4rem;
+  box-shadow:0 2px 10px rgba(74,111,165,.14);
+}
+
 /* ── Finished button ── */
 #finished-section { display:none; margin-top:1.2rem; }
 #finished-section.visible { display:block; }
@@ -293,6 +321,7 @@ footer span { color:var(--gold); }
   </div>
   <nav class="nav-tabs">
     <button class="nav-tab active"  onclick="switchPage('page-generator',this)">✨ הפקת תפילה</button>
+    <button class="nav-tab"        onclick="switchPage('page-full',this)">📖 תפילה מלאה</button>
     <button class="nav-tab"        onclick="switchPage('page-editor',this)">✏️ עריכה</button>
     <button class="nav-tab"        onclick="switchPage('page-stats',this)">📊 סטטיסטיקה</button>
   </nav>
@@ -301,6 +330,15 @@ footer span { color:var(--gold); }
 <!-- ═══════════ PAGE 1 — GENERATOR ═══════════ -->
 <div id="page-generator" class="page active">
 <main>
+
+  <!-- Hebrew date bar -->
+  <div class="heb-date-bar" id="heb-date-bar">
+    <span class="heb-date" id="heb-date-display"></span>
+    <span class="greg-date" id="greg-date-display"></span>
+  </div>
+
+  <!-- Holiday / Fast / RC Banner -->
+  <div class="holiday-banner" id="holiday-banner"></div>
 
   <div class="card" id="control-card">
     <div class="card-title"><span>🕊️</span><span>הגדרת התפילה</span></div>
@@ -361,6 +399,18 @@ footer span { color:var(--gold); }
         <div class="daily-prayer-text" id="daily-prayer-text"></div>
       </div>
 
+      <!-- Rosh Chodesh Prayer -->
+      <div id="roshchodesh-prayer-section" class="roshchodesh-prayer-card" style="display:none;">
+        <div class="daily-prayer-header">
+          <span class="daily-day-badge" style="background:var(--blue);">🌙 ראש חודש</span>
+          <div>
+            <div class="daily-prayer-title" style="color:var(--blue);">תפילת ראש חודש</div>
+            <div class="daily-subtitle" id="rc-month-name"></div>
+          </div>
+        </div>
+        <div class="daily-prayer-text" id="roshchodesh-prayer-text"></div>
+      </div>
+
       <!-- Finished button -->
       <div id="finished-section">
         <button class="btn-success" id="btn-finished" onclick="markFinished()">✅ סיימתי לקרוא</button>
@@ -375,6 +425,33 @@ footer span { color:var(--gold); }
     </div>
   </section>
 
+</main>
+</div>
+
+<!-- ═══════════ PAGE — FULL PRAYER ═══════════ -->
+<div id="page-full" class="page">
+<main>
+  <div class="card">
+    <div class="results-header">
+      <div class="results-title">📖 תפילה מלאה — לפי הסדר</div>
+      <div class="action-bar">
+        <button class="btn-action" onclick="window.print()">🖨️ הדפסה</button>
+      </div>
+    </div>
+    <div class="info-row" id="full-info-row" style="margin-bottom:1rem;"></div>
+    <div id="full-list" style="counter-reset:prayer-counter;"></div>
+
+    <div class="daily-prayer-card">
+      <div class="daily-prayer-header">
+        <span class="daily-day-badge" id="full-daily-badge"></span>
+        <div>
+          <div class="daily-prayer-title">שיר של יום</div>
+          <div class="daily-subtitle" id="full-daily-subtitle"></div>
+        </div>
+      </div>
+      <div class="daily-prayer-text" id="full-daily-text"></div>
+    </div>
+  </div>
 </main>
 </div>
 
@@ -430,6 +507,15 @@ footer span { color:var(--gold); }
   </div>
 
   <div id="editor-list"></div>
+
+  <!-- Daily Prayer Editor -->
+  <div class="card" id="daily-editor-card" style="margin-top:1rem;">
+    <div class="card-title" style="cursor:pointer;user-select:none;" onclick="toggleDailyEditorPanel()">
+      <span>📅 עריכת שיר של יום</span>
+      <span id="daily-editor-toggle" style="margin-right:auto;font-size:.85rem;color:var(--text-muted);">▼ פתח</span>
+    </div>
+    <div id="daily-editor-body" style="display:none;"></div>
+  </div>
 
 </main>
 </div>
@@ -668,13 +754,206 @@ const DAILY_PRAYERS = [
 ];
 
 function getDailyPrayer() {
-  const day = new Date().getDay(); // 0=Sunday … 6=Saturday
+  const day      = new Date().getDay();
+  const overrides = ls_get(LS_DAILY, {});
   return {
+    day,
     name:     DAILY_NAMES[day],
     subtitle: DAILY_SUBTITLES[day],
-    text:     DAILY_PRAYERS[day]
+    text:     overrides[day] !== undefined ? overrides[day] : DAILY_PRAYERS[day]
   };
 }
+function getDailyPrayerByDay(day) {
+  const overrides = ls_get(LS_DAILY, {});
+  return overrides[day] !== undefined ? overrides[day] : DAILY_PRAYERS[day];
+}
+function saveDailyPrayerDay(day, text) {
+  const overrides = ls_get(LS_DAILY, {});
+  overrides[day] = text;
+  ls_set(LS_DAILY, overrides);
+}
+function resetDailyPrayerDay(day) {
+  const overrides = ls_get(LS_DAILY, {});
+  delete overrides[day];
+  ls_set(LS_DAILY, overrides);
+}
+
+/* ══════════════════════════════════════════════
+   HEBREW CALENDAR — Intl API (מובנה, ללא API חיצוני)
+══════════════════════════════════════════════ */
+const HEB_MONTH_MAP = {
+  'תשרי':1,'חשוון':2,'חשון':2,'כסלו':3,'כסליו':3,'טבת':4,
+  'שבט':5,'אדר':6,'אדר א׳':6,'אדר I':6,'אדר ב׳':7,'אדר II':7,
+  'ניסן':8,'אייר':9,'סיוון':10,'סיון':10,'תמוז':11,'אב':12,'אלול':13
+};
+
+function getHebrewDateInfo(date) {
+  date = date || new Date();
+
+  // Full formatted Hebrew date
+  const hebFmt = new Intl.DateTimeFormat('he-u-ca-hebrew', { day:'numeric', month:'long', year:'numeric' });
+  const fullDate = hebFmt.format(date);
+
+  // Get parts for numeric day
+  const partsFmt = new Intl.DateTimeFormat('he-u-ca-hebrew', { day:'numeric', month:'long' });
+  const parts    = partsFmt.formatToParts(date);
+  const monthName = (parts.find(p => p.type==='month') || {}).value || '';
+  const dayStr    = (parts.find(p => p.type==='day')   || {}).value || '';
+
+  // Convert Hebrew day numeral → number using an English numeric formatter
+  const enFmt   = new Intl.DateTimeFormat('en-u-ca-hebrew', { day:'numeric', month:'numeric', year:'numeric' });
+  const enParts = enFmt.formatToParts(date);
+  const hebDay   = parseInt((enParts.find(p => p.type==='day')   || {}).value) || 0;
+  const hebMonthNum = parseInt((enParts.find(p => p.type==='month') || {}).value) || 0;
+
+  // Also check tomorrow for Rosh Chodesh
+  const tomorrow = new Date(date); tomorrow.setDate(tomorrow.getDate()+1);
+  const tmParts  = enFmt.formatToParts(tomorrow);
+  const tmDay    = parseInt((tmParts.find(p=>p.type==='day')||{}).value) || 0;
+
+  // Rosh Chodesh: day=1 (not 1 Tishrei which is Rosh Hashana) or day=30 when tomorrow=1
+  const isRoshChodesh = (hebDay === 1 && hebMonthNum !== 1) || (hebDay === 30 && tmDay === 1);
+
+  // Next month name for RC display
+  let rcMonthName = monthName;
+  if (hebDay === 30) {
+    const tmMonthParts = partsFmt.formatToParts(tomorrow);
+    rcMonthName = (tmMonthParts.find(p=>p.type==='month')||{}).value || monthName;
+  }
+
+  // Gregorian formatted
+  const gregFmt  = new Intl.DateTimeFormat('he-IL', { day:'numeric', month:'long', year:'numeric', weekday:'long' });
+  const gregDate = gregFmt.format(date);
+
+  // Holiday / Fast detection
+  const holiday = detectHoliday(hebMonthNum, hebDay, monthName);
+
+  return { fullDate, gregDate, hebDay, hebMonthNum, monthName, rcMonthName, isRoshChodesh, holiday };
+}
+
+/* ── Holiday / Fast lookup by Hebrew month number + day ── */
+function detectHoliday(monthNum, day, monthName) {
+  // monthNum from Intl en-u-ca-hebrew:
+  // 1=Tishrei, 2=Cheshvan, 3=Kislev, 4=Tevet, 5=Shvat,
+  // 6=Adar(or Adar I), 7=Adar II(or Nisan in non-leap), ...
+  // In non-leap: 7=Nisan,8=Iyyar,9=Sivan,10=Tammuz,11=Av,12=Elul
+  // In leap:     7=Adar II,8=Nisan,9=Iyyar,10=Sivan,11=Tammuz,12=Av,13=Elul
+  //
+  // We use month NAME for reliability.
+
+  const mn = monthName.trim();
+  const lookup = {
+    'תשרי': {
+      1: { name:'ראש השנה', type:'holiday', emoji:'🍯' },
+      2: { name:'ראש השנה — יום שני', type:'holiday', emoji:'🍯' },
+      3: { name:'צום גדליה', type:'fast', emoji:'🕯️' },
+      10:{ name:'יום כיפור', type:'fast', emoji:'🕯️' },
+      15:{ name:'סוכות', type:'holiday', emoji:'🌿' },
+      16:{ name:'סוכות — יום שני', type:'holiday', emoji:'🌿' },
+      17:{ name:'חול המועד סוכות', type:'holiday', emoji:'🌿' },
+      18:{ name:'חול המועד סוכות', type:'holiday', emoji:'🌿' },
+      19:{ name:'חול המועד סוכות', type:'holiday', emoji:'🌿' },
+      20:{ name:'חול המועד סוכות', type:'holiday', emoji:'🌿' },
+      21:{ name:'הושענא רבה', type:'holiday', emoji:'🌿' },
+      22:{ name:'שמיני עצרת / שמחת תורה', type:'holiday', emoji:'📜' },
+    },
+    'כסלו': {
+      25:{ name:'חנוכה', type:'holiday', emoji:'🕎' },
+      26:{ name:'חנוכה', type:'holiday', emoji:'🕎' },
+      27:{ name:'חנוכה', type:'holiday', emoji:'🕎' },
+      28:{ name:'חנוכה', type:'holiday', emoji:'🕎' },
+      29:{ name:'חנוכה', type:'holiday', emoji:'🕎' },
+      30:{ name:'חנוכה', type:'holiday', emoji:'🕎' },
+    },
+    'כסליו': {
+      25:{ name:'חנוכה', type:'holiday', emoji:'🕎' },
+      26:{ name:'חנוכה', type:'holiday', emoji:'🕎' },
+      27:{ name:'חנוכה', type:'holiday', emoji:'🕎' },
+      28:{ name:'חנוכה', type:'holiday', emoji:'🕎' },
+      29:{ name:'חנוכה', type:'holiday', emoji:'🕎' },
+      30:{ name:'חנוכה', type:'holiday', emoji:'🕎' },
+    },
+    'טבת': {
+      1: { name:'חנוכה', type:'holiday', emoji:'🕎' },
+      2: { name:'חנוכה', type:'holiday', emoji:'🕎' },
+      3: { name:'חנוכה (יום אחרון)', type:'holiday', emoji:'🕎' },
+      10:{ name:'צום עשרה בטבת', type:'fast', emoji:'🕯️' },
+    },
+    'שבט': {
+      15:{ name:'ט"ו בשבט', type:'holiday', emoji:'🌳' },
+    },
+    'אדר': {
+      13:{ name:'תענית אסתר', type:'fast', emoji:'🕯️' },
+      14:{ name:'פורים', type:'holiday', emoji:'🎭' },
+      15:{ name:'שושן פורים', type:'holiday', emoji:'🎭' },
+    },
+    'אדר ב׳': {
+      13:{ name:'תענית אסתר', type:'fast', emoji:'🕯️' },
+      14:{ name:'פורים', type:'holiday', emoji:'🎭' },
+      15:{ name:'שושן פורים', type:'holiday', emoji:'🎭' },
+    },
+    'אדר II': {
+      13:{ name:'תענית אסתר', type:'fast', emoji:'🕯️' },
+      14:{ name:'פורים', type:'holiday', emoji:'🎭' },
+      15:{ name:'שושן פורים', type:'holiday', emoji:'🎭' },
+    },
+    'ניסן': {
+      15:{ name:'פסח — ליל הסדר', type:'holiday', emoji:'🍷' },
+      16:{ name:'פסח — יום שני', type:'holiday', emoji:'🍷' },
+      17:{ name:'חול המועד פסח', type:'holiday', emoji:'🍷' },
+      18:{ name:'חול המועד פסח', type:'holiday', emoji:'🍷' },
+      19:{ name:'חול המועד פסח', type:'holiday', emoji:'🍷' },
+      20:{ name:'חול המועד פסח', type:'holiday', emoji:'🍷' },
+      21:{ name:'שביעי של פסח', type:'holiday', emoji:'🍷' },
+      22:{ name:'אחרון של פסח', type:'holiday', emoji:'🍷' },
+      27:{ name:'יום השואה והגבורה', type:'memorial', emoji:'🕯️' },
+    },
+    'אייר': {
+      4: { name:'יום הזיכרון לחללי מערכות ישראל', type:'memorial', emoji:'🕯️' },
+      5: { name:'יום העצמאות', type:'holiday', emoji:'🇮🇱' },
+      18:{ name:'ל"ג בעומר', type:'holiday', emoji:'🔥' },
+      28:{ name:'יום ירושלים', type:'holiday', emoji:'🏛️' },
+    },
+    'סיוון': {
+      6: { name:'שבועות', type:'holiday', emoji:'🌾' },
+      7: { name:'שבועות — יום שני', type:'holiday', emoji:'🌾' },
+    },
+    'סיון': {
+      6: { name:'שבועות', type:'holiday', emoji:'🌾' },
+      7: { name:'שבועות — יום שני', type:'holiday', emoji:'🌾' },
+    },
+    'תמוז': {
+      17:{ name:'צום שבעה עשר בתמוז', type:'fast', emoji:'🕯️' },
+    },
+    'אב': {
+      9: { name:'צום תשעה באב', type:'fast', emoji:'🕯️' },
+      15:{ name:'ט"ו באב', type:'holiday', emoji:'💕' },
+    },
+  };
+
+  const monthHolidays = lookup[mn];
+  if (monthHolidays && monthHolidays[day]) return monthHolidays[day];
+  return null;
+}
+
+/* ── Rosh Chodesh Prayer ── */
+const LS_ROSH_CHODESH = 'roshChodeshPrayer_v1';
+const DEFAULT_RC_PRAYER = `יְהִי רָצוֹן מִלְּפָנֶיךָ ה' אֱלֹהֵינוּ וֵאלֹהֵי אֲבוֹתֵינוּ,
+שֶׁתְּחַדֵּשׁ עָלֵינוּ אֶת הַחֹדֶשׁ הַזֶּה לְטוֹבָה וְלִבְרָכָה.
+וְתִתֶּן לָנוּ חַיִּים אֲרוּכִּים, חַיִּים שֶׁל שָׁלוֹם, חַיִּים שֶׁל טוֹבָה,
+חַיִּים שֶׁל בְּרָכָה, חַיִּים שֶׁל פַּרְנָסָה, חַיִּים שֶׁל בְּרִיאוּת,
+חַיִּים שֶׁיֵּשׁ בָּהֶם יִרְאַת שָׁמַיִם וְיִרְאַת חֵטְא,
+חַיִּים שֶׁאֵין בָּהֶם בּוּשָׁה וּכְלִמָּה,
+חַיִּים שֶׁל עֹשֶׁר וְכָבוֹד,
+חַיִּים שֶׁתְּהֵא בָנוּ אַהֲבַת תּוֹרָה וְיִרְאַת שָׁמַיִם,
+חַיִּים שֶׁיְּמַלֵּא ה' מִשְׁאֲלוֹת לִבֵּנוּ לְטוֹבָה, אָמֵן סֶלָה.`;
+
+function getRCPrayer() {
+  const saved = ls_get(LS_ROSH_CHODESH, null);
+  return saved !== null ? saved : DEFAULT_RC_PRAYER;
+}
+function saveRCPrayer(text) { ls_set(LS_ROSH_CHODESH, text); }
+function resetRCPrayer() { try { localStorage.removeItem(LS_ROSH_CHODESH); } catch {} }
 
 /* ══════════════════════════════════════════════
    STORAGE KEYS & DEFAULTS
@@ -728,7 +1007,8 @@ function switchPage(id, btn) {
   document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   btn.classList.add('active');
-  if (id === 'page-editor') renderEditor();
+  if (id === 'page-editor') { renderEditor(); renderDailyEditor(); }
+  if (id === 'page-full') renderFull();
   if (id === 'page-stats')  renderStats();
   if (id === 'page-generator') refreshGenInfo();
 }
@@ -857,7 +1137,64 @@ function renderResult(prayers, mandCount) {
   document.getElementById('daily-prayer-text').textContent = daily.text;
   document.getElementById('daily-prayer-section').style.display = 'block';
 
+  // Rosh Chodesh prayer
+  const hi = getHebrewDateInfo();
+  const rcSec = document.getElementById('roshchodesh-prayer-section');
+  if (hi.isRoshChodesh) {
+    document.getElementById('rc-month-name').textContent = 'ראש חודש ' + hi.rcMonthName;
+    document.getElementById('roshchodesh-prayer-text').textContent = getRCPrayer();
+    rcSec.style.display = 'block';
+  } else rcSec.style.display = 'none';
+
   elResults.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function renderHebDate() {
+  const hi = getHebrewDateInfo();
+  document.getElementById('heb-date-display').textContent  = hi.fullDate;
+  document.getElementById('greg-date-display').textContent = hi.gregDate;
+  const b = document.getElementById('holiday-banner');
+  b.className = 'holiday-banner';
+  if (hi.holiday) {
+    b.textContent = hi.holiday.emoji + ' שים לב — היום ' + hi.holiday.name;
+    b.classList.add('visible', hi.holiday.type === 'fast' || hi.holiday.type === 'memorial' ? 'fast' : 'holiday');
+  } else if (hi.isRoshChodesh) {
+    b.textContent = '🌙 שים לב — היום ראש חודש ' + hi.rcMonthName;
+    b.classList.add('visible', 'roshchodesh');
+  }
+}
+document.addEventListener('DOMContentLoaded', renderHebDate);
+
+/* ── Full prayer page: all prayers in fixed order (category → id) ── */
+function renderFull() {
+  const order = { start:0, mid:1, end:2 };
+  const db = buildDB().sort((a,b) => order[a.cat]-order[b.cat] || a.id-b.id);
+  const list = document.getElementById('full-list');
+  list.innerHTML = '';
+  db.forEach(p => {
+    const item = document.createElement('div');
+    item.className = 'prayer-item';
+    const badge = document.createElement('div');
+    badge.className = 'cat-badge ' + p.cat;
+    badge.textContent = CAT_LABEL[p.cat];
+    const txt = document.createElement('div');
+    txt.className = 'prayer-text';
+    txt.textContent = p.text;
+    item.appendChild(badge); item.appendChild(txt);
+    list.appendChild(item);
+  });
+  const info = document.getElementById('full-info-row');
+  info.innerHTML = '';
+  [['blue','📚 '+db.length+' תפילות'],
+   ['start','🟢 התחלה: '+db.filter(p=>p.cat==='start').length],
+   ['mid','🔵 אמצע: '+db.filter(p=>p.cat==='mid').length],
+   ['end','🟠 סוף: '+db.filter(p=>p.cat==='end').length]].forEach(([c,t]) => {
+    const s = document.createElement('span'); s.className='chip '+c; s.textContent=t; info.appendChild(s);
+  });
+  const daily = getDailyPrayer();
+  document.getElementById('full-daily-badge').textContent    = daily.name;
+  document.getElementById('full-daily-subtitle').textContent = daily.subtitle;
+  document.getElementById('full-daily-text').textContent     = daily.text;
 }
 
 function refreshGenInfo() {
@@ -1246,6 +1583,110 @@ function showToast(msg) {
   const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
   if(_tt) clearTimeout(_tt);
   _tt = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ══════════════════════════════════════════════
+   DAILY PRAYER EDITOR
+══════════════════════════════════════════════ */
+function toggleDailyEditorPanel() {
+  const body   = document.getElementById('daily-editor-body');
+  const toggle = document.getElementById('daily-editor-toggle');
+  const isOpen = body.style.display !== 'none';
+  body.style.display = isOpen ? 'none' : 'block';
+  toggle.textContent = isOpen ? '▼ פתח' : '▲ סגור';
+  if (!isOpen) renderDailyEditor();
+}
+
+function renderDailyEditor() {
+  const body    = document.getElementById('daily-editor-body');
+  const today   = new Date().getDay();
+  body.innerHTML = '';
+
+  DAILY_NAMES.forEach((name, day) => {
+    const isToday  = day === today;
+    const curText  = getDailyPrayerByDay(day);
+    const isEdited = ls_get(LS_DAILY, {})[day] !== undefined;
+
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'margin-bottom:.9rem;border:1.5px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;' +
+      (isToday ? 'border-color:var(--gold);box-shadow:0 0 0 2px rgba(184,151,90,.18);' : '');
+
+    // Day header (clickable to expand)
+    const hdr = document.createElement('div');
+    hdr.style.cssText = 'display:flex;align-items:center;gap:.6rem;padding:.6rem 1rem;cursor:pointer;background:var(--surface2);user-select:none;';
+    hdr.onclick = () => {
+      const ed = document.getElementById('daily-ed-' + day);
+      const isOpen = ed.style.display !== 'none';
+      ed.style.display = isOpen ? 'none' : 'block';
+      arrow.textContent = isOpen ? '▼' : '▲';
+    };
+
+    const badge = document.createElement('span');
+    badge.style.cssText = 'font-size:.78rem;font-weight:700;padding:.18rem .65rem;border-radius:999px;' +
+      (isToday ? 'background:var(--gold);color:#fff;' : 'background:var(--surface);border:1px solid var(--border);color:var(--text-muted);');
+    badge.textContent = name;
+
+    const sub = document.createElement('span');
+    sub.style.cssText = 'font-size:.8rem;color:var(--text-muted);flex:1;';
+    sub.textContent = isToday ? '(היום)' : '';
+
+    if (isEdited) {
+      const editedTag = document.createElement('span');
+      editedTag.style.cssText = 'font-size:.72rem;color:var(--gold);border:1px solid rgba(184,151,90,.4);padding:.1rem .4rem;border-radius:999px;';
+      editedTag.textContent = '✏️ ערוך';
+      hdr.appendChild(badge); hdr.appendChild(sub); hdr.appendChild(editedTag);
+    } else {
+      hdr.appendChild(badge); hdr.appendChild(sub);
+    }
+
+    const arrow = document.createElement('span');
+    arrow.textContent = '▼';
+    arrow.style.cssText = 'font-size:.75rem;color:var(--text-muted);';
+    hdr.appendChild(arrow);
+
+    // Editor body (hidden by default, open today)
+    const edBody = document.createElement('div');
+    edBody.id = 'daily-ed-' + day;
+    edBody.style.cssText = 'padding:.85rem 1rem;background:var(--surface);display:' + (isToday ? 'block' : 'none') + ';';
+    if (isToday) arrow.textContent = '▲';
+
+    const ta = document.createElement('textarea');
+    ta.id = 'daily-ta-' + day;
+    ta.className = 'ecard-textarea';
+    ta.style.minHeight = '180px';
+    ta.value = curText;
+
+    const acts = document.createElement('div');
+    acts.style.cssText = 'display:flex;gap:.5rem;justify-content:flex-end;margin-top:.45rem;';
+
+    const btnSave = document.createElement('button');
+    btnSave.className = 'btn-sm save';
+    btnSave.textContent = '💾 שמור';
+    btnSave.onclick = () => {
+      saveDailyPrayerDay(day, ta.value);
+      showToast('שיר של ' + name + ' נשמר ✓');
+      renderDailyEditor(); // refresh to show edited tag
+    };
+
+    const btnReset = document.createElement('button');
+    btnReset.className = 'btn-sm reset';
+    btnReset.textContent = '↩ איפוס מקור';
+    btnReset.onclick = () => {
+      if (!confirm('לאפס את ' + name + ' לגרסה המקורית?')) return;
+      resetDailyPrayerDay(day);
+      ta.value = DAILY_PRAYERS[day];
+      showToast('אופס למקור ✓');
+      renderDailyEditor();
+    };
+
+    acts.appendChild(btnSave);
+    acts.appendChild(btnReset);
+    edBody.appendChild(ta);
+    edBody.appendChild(acts);
+    wrap.appendChild(hdr);
+    wrap.appendChild(edBody);
+    body.appendChild(wrap);
+  });
 }
 
 /* ══════════════════════════════════════════════
